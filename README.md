@@ -22,6 +22,8 @@ L'interface graphique est faite, et les commandes savent se coder et se décoder
 
 Restent aussi à créer : la liaison UDP, l'enregistrement dans des fichiers, la configuration et un simulateur du DPF et de la PFP.
 
+**L'objectif à atteindre** (fonctionnalités, architecture, fonctionnement) est décrit dans [docs/documentation_projet.md](docs/documentation_projet.md).
+
 ## Installation
 
 À faire une seule fois. Il faut :
