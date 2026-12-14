@@ -305,6 +305,14 @@ def test_ecart_signale_ancien_par_son_age(tableau):
     assert tableau._tolerance.text() == "DÉPLACEMENT EN COURS"
 
 
+def test_etiquette_valeur_ancienne_retiree_meme_sans_hk_du_dpf(tableau):
+    tableau.afficherEcartAltitude(101.0, DATE)
+    tableau.afficherPresencePFP(EtatSousSysteme.PERDU)
+    assert tableau._tolerance.text() == "VALEUR ANCIENNE"
+    tableau.afficherPresencePFP(EtatSousSysteme.PRESENT)
+    assert tableau._tolerance.text() != "VALEUR ANCIENNE"
+
+
 def test_historique_de_l_ecart_borne(application):
     class Petit(TableauDeBord):
         HISTORIQUE_ECART = 5

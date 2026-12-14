@@ -227,8 +227,8 @@ class TableauDeBord(QWidget):
         """Compare l'écart mesuré à la consigne en cours remontée par le DPF."""
         hk = self.derniersHK.get(Acteur.DPF)
         if hk is None or "consigne_distance" not in hk.mesures:
-            if ancien:
-                self._etiqueter("VALEUR ANCIENNE", style.ORANGE)
+            # Sans consigne connue, il n'y a pas de tolérance à afficher.
+            self._etiqueter("VALEUR ANCIENNE" if ancien else " ", style.ORANGE)
             return
         consigne = hk.mesures["consigne_distance"]
         self._ligneConsigne.setPos(consigne)
