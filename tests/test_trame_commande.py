@@ -143,3 +143,17 @@ def test_commande_incomplete_refusee(taille):
     with pytest.raises(ErreurMessage):
         Message.decoder(trame_brute(Acteur.SSD, Acteur.DPF, TypeMessage.COMMANDE,
                                     b"\x04\x00\x00\x00\x00"[:taille]))
+
+
+# -- texte pour le journal ---------------------------------------------------
+
+@pytest.mark.parametrize("commande, texte", [
+    (Commande(TypeCommande.DESCENTE), "Descente (vers DPF)"),
+    (Commande(TypeCommande.CONSIGNE_DISTANCE, 120.5), "Consigne de distance : 120,5 m (vers DPF)"),
+    (Commande(TypeCommande.INSTRUMENT_ON), "Instrument sous tension (vers PFP)"),
+    (Commande(TypeCommande.COMMANDE_INSTRUMENT, charge=b"\x01\xa0\xff"),
+     "Commande instrument : 3 octets [01 A0 FF] (vers PFP)"),
+])
+def test_description_pour_le_journal(commande, texte):
+    """EX-IHM-150."""
+    assert commande.description() == texte

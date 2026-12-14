@@ -16,8 +16,8 @@ import struct
 from datetime import datetime, timedelta, timezone
 
 from .icd import (
-    DESTINATAIRE_COMMANDE, TAILLE_CRC, TAILLE_ENTETE, TAILLE_MAX_DONNEES,
-    VERSION_PROTOCOLE, Acteur, ChampHK, TypeCommande, TypeMessage,
+    DESTINATAIRE_COMMANDE, LIBELLE_COMMANDE, TAILLE_CRC, TAILLE_ENTETE,
+    TAILLE_MAX_DONNEES, VERSION_PROTOCOLE, Acteur, ChampHK, TypeCommande, TypeMessage,
 )
 
 
@@ -190,6 +190,15 @@ class Commande(Message):
         except ValueError:
             raise ErreurMessage(f"type de commande inconnu ({code})") from None
         return cls(typeCommande, parametre, donnees[taille:], source, destinataire)
+
+    def description(self) -> str:
+        """Texte de la commande pour le journal [EX-IHM-150]."""
+        texte = LIBELLE_COMMANDE[self.typeCommande]
+        if self.typeCommande is TypeCommande.CONSIGNE_DISTANCE:
+            texte += f" : {self.parametre:.1f} m".replace(".", ",")
+        elif self.typeCommande is TypeCommande.COMMANDE_INSTRUMENT:
+            texte += f" : {len(self.charge)} octets [{self.charge.hex(' ').upper()}]"
+        return f"{texte} (vers {self.destinataire.name})"
 
 
 class HK(Message):
