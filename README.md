@@ -50,6 +50,9 @@ python -m pytest                lance les tests, sans écran
 | Présence du DPF et de la PFP | `TableauDeBord.afficherPresenceDPF(etat)`, `afficherPresencePFP(etat)` |
 | Alertes | `TableauDeBord.afficherAlerte(Alerte)`, `retirerAlerte(Alerte)` |
 | État du port UDP | `TableauDeBord.afficherEtatLiaison(bool, str)` |
+| Âge au-delà duquel l'écart est signalé ancien | Attribut `TableauDeBord.delaiPeremption`, en secondes (180 par défaut) |
+| Dernier HK affiché de chaque source | Attribut `TableauDeBord.derniersHK` |
+| Fichier d'enregistrement affiché dans l'onglet | `ConsoleInstrument.definirFichier(str)` |
 | Heure et âges affichés | `TableauDeBord.rafraichir()`, à appeler chaque seconde |
 | Onglets | `VueJournal.ajouter(date, categorie, texte)`, `ConsoleInstrument.ajouter(DonneeInstrument)`, `CourbesHK.ajouter(HK)` |
 
