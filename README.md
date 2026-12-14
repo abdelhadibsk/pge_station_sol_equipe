@@ -8,14 +8,14 @@ SSD (ce dépôt)  <── UDP/IP ──>  DPF (nacelle, treuil)  <── radio �
 
 ## État actuel
 
-Seule l'interface graphique est faite. La fenêtre s'ouvre, les saisies sont contrôlées, mais rien n'est relié : aucune commande ne part et aucun message n'est reçu.
+L'interface graphique est faite, et les commandes savent se coder et se décoder. La fenêtre s'ouvre, les saisies sont contrôlées, mais rien n'est relié : aucune commande ne part et aucun message n'est reçu.
 
 | Fichier | État |
 |---|---|
 | `ssd/style.py`, `ssd/vues.py`, `ssd/panneau_commandes.py`, `ssd/tableau_de_bord.py` | Faits |
 | `ssd/icd.py` | Fait : codes, tailles, listes des HK et des alertes |
 | `ssd/ihm.py` | Mise en page faite ; branchements à écrire |
-| `ssd/messages.py` | Objets et formats d'affichage faits ; codage et décodage à écrire |
+| `ssd/messages.py` | CRC, dates, trames et commandes faits ; HK, données de l'instrument et écart d'altitude à écrire |
 | `ssd/alertes.py` | Objet `Alerte` fait ; gestion des alertes à écrire |
 | `ssd/surveillance.py` | États faits ; surveillance à écrire |
 | `ssd/__main__.py` | Ouvre la fenêtre ; lecture d'une configuration à écrire |

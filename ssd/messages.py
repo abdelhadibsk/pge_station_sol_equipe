@@ -1,11 +1,9 @@
 """Messages échangés entre la SSD, le DPF et la PFP (diagramme de classes).
 
-VERSION DE DÉPART : seulement ce dont l'interface a besoin pour s'afficher.
-Les objets portent leurs attributs, mais rien n'est codé ni décodé.
+Format des trames : docs/ICD_messages_v0.md.
 
-À écrire, selon docs/ICD_messages_v0.md : CRC, en-tête, codage et décodage des
-quatre types de messages, contrôle des trames reçues. La classe EcartAltitude
-n'existe pas encore.
+À écrire : codage et décodage des HK et des données de l'instrument, classe
+EcartAltitude.
 
 Ce module ne doit pas dépendre de Qt.
 """
