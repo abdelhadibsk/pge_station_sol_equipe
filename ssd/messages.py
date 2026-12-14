@@ -16,10 +16,12 @@ import struct
 from datetime import datetime, timedelta, timezone
 
 from .icd import (
-    DESTINATAIRE_COMMANDE, TAILLE_MAX_DONNEES, Acteur, ChampHK, TypeCommande, TypeMessage,
+    DESTINATAIRE_COMMANDE, TAILLE_MAX_DONNEES, VERSION_PROTOCOLE, Acteur, ChampHK,
+    TypeCommande, TypeMessage,
 )
 
 
+_FMT_ENTETE = ">BBBBH"     # version, source, destinataire, type, longueur
 _FMT_DATE = ">IH"          # secondes depuis le 01/01/1970 UTC, puis millisecondes
 TAILLE_DATE = struct.calcsize(_FMT_DATE)
 
@@ -103,9 +105,20 @@ class Message:
         self.destinataire = Acteur(destinataire)
         self.type = TypeMessage(type)
 
+    @property
+    def donnees(self) -> bytes:
+        """Données utiles, entre l'en-tête et le CRC : propres à chaque type de message."""
+        raise NotImplementedError(f"données de {type(self).__name__} à écrire")
+
     def coder(self) -> bytes:
         """Trame complète : en-tête, données, CRC (ICD, §2)."""
-        raise NotImplementedError("codage des messages à écrire")
+        donnees = self.donnees
+        if len(donnees) > TAILLE_MAX_DONNEES:
+            raise ErreurMessage(f"données trop longues : {len(donnees)} octets "
+                                f"(maximum {TAILLE_MAX_DONNEES})")
+        corps = struct.pack(_FMT_ENTETE, VERSION_PROTOCOLE, self.source, self.destinataire,
+                            self.type, len(donnees)) + donnees
+        return corps + struct.pack(">H", crc16(corps))
 
     @staticmethod
     def decoder(trame: bytes) -> "Message":
@@ -116,8 +129,9 @@ class Message:
 class Commande(Message):
     """Commande de la SSD vers le DPF ou la PFP [EX-COM-070]."""
 
+    _FMT = ">Bf"               # typeCommande, parametre
     #: octets disponibles pour l'instrument, après typeCommande (1) et parametre (4)
-    TAILLE_MAX_CHARGE = TAILLE_MAX_DONNEES - 5
+    TAILLE_MAX_CHARGE = TAILLE_MAX_DONNEES - struct.calcsize(_FMT)
 
     def __init__(self, typeCommande: TypeCommande, parametre: float = 0.0,
                  charge: bytes = b"", source: Acteur = Acteur.SSD,
@@ -129,6 +143,14 @@ class Commande(Message):
         self.typeCommande = typeCommande
         self.parametre = float(parametre)
         self.charge = bytes(charge)
+
+    @property
+    def donnees(self) -> bytes:
+        try:
+            debut = struct.pack(self._FMT, self.typeCommande, self.parametre)
+        except OverflowError:
+            raise ErreurMessage(f"paramètre hors plage : {self.parametre}") from None
+        return debut + self.charge
 
 
 class HK(Message):
