@@ -24,20 +24,81 @@ Restent aussi à créer : la liaison UDP, l'enregistrement dans des fichiers, la
 
 ## Installation
 
-Python 3.10 ou plus récent.
+À faire une seule fois. Il faut :
+
+| Outil | Remarque |
+|---|---|
+| [Git](https://git-scm.com) | Options par défaut |
+| [Python](https://www.python.org/downloads/) 3.10 ou plus récent | Sous Windows, cocher « Add python.exe to PATH » à l'installation |
+| Environ 1 Go libre | Les bibliothèques sont téléchargées dans le dossier `.venv` |
+
+Le dépôt est privé : il faut d'abord accepter l'invitation GitHub reçue par mail.
+
+**1. Récupérer le projet**
+
+```
+git clone https://github.com/abdelhadibsk/pge_station_sol_equipe.git
+cd pge_station_sol_equipe
+```
+
+**2. Créer l'environnement Python et l'activer**
+
+Windows (PowerShell) :
 
 ```
 python -m venv .venv
-.venv\Scripts\activate          (Windows)     source .venv/bin/activate   (Linux, macOS)
-pip install -r requirements.txt
+.venv\Scripts\activate
+```
+
+Linux ou macOS :
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Le terminal affiche alors `(.venv)` au début de la ligne.
+
+**3. Installer les bibliothèques** (PySide6 pour l'interface, pyqtgraph pour les courbes, pytest pour les tests)
+
+```
+python -m pip install -r requirements.txt
 ```
 
 ## Lancer
 
+Dans chaque nouveau terminal, se placer dans le dossier du projet et réactiver l'environnement (`.venv\Scripts\activate`, ou `source .venv/bin/activate`). Ensuite :
+
 ```
-python -m ssd                   ouvre la fenêtre
-python -m pytest                lance les tests, sans écran
+python -m ssd
 ```
+
+La fenêtre s'ouvre. Pour l'arrêter, fermer la fenêtre.
+
+![Fenêtre de la station sol au démarrage](docs/interface.png)
+
+Au point où en est le projet, il est normal que tout reste « EN ATTENTE » et que les boutons n'aient pas d'effet visible.
+
+```
+python -m pytest
+```
+
+Les tests se lancent sans ouvrir de fenêtre. Ils doivent tous passer.
+
+### Si ça coince
+
+| Message ou symptôme | Solution |
+|---|---|
+| `running scripts is disabled on this system` (« l'exécution de scripts est désactivée ») | PowerShell bloque l'activation. Taper une seule fois `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, répondre oui, puis réactiver |
+| `python` est introuvable, ou ouvre le Microsoft Store | Python n'est pas installé, ou pas dans le PATH : relancer son installateur et cocher « Add python.exe to PATH », puis ouvrir un nouveau terminal |
+| `No module named 'pyqtgraph'`, `'PySide6'` ou `pytest` | L'environnement n'est pas activé (pas de `(.venv)` dans le terminal), ou l'étape 3 n'a pas été faite |
+| `No module named ssd` | Le terminal n'est pas dans le dossier `pge_station_sol_equipe` |
+| `git clone` répond `Repository not found` | Invitation GitHub pas encore acceptée, ou connexion avec un autre compte |
+| Ubuntu ou Debian : `ensurepip is not available`, ou `Could not load the Qt platform plugin "xcb"` | `sudo apt install python3-venv libxcb-cursor0` |
+
+## Commencer à travailler
+
+Le projet se lance chez toi ? La suite est dans **[docs/commencer.md](docs/commencer.md)** : découvrir l'interface, choisir un ticket et le mener de la branche à la fusion.
 
 ## Points de branchement de l'interface
 
