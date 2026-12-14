@@ -12,11 +12,16 @@ Ce module ne doit pas dépendre de Qt.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import struct
+from datetime import datetime, timedelta, timezone
 
 from .icd import (
     DESTINATAIRE_COMMANDE, TAILLE_MAX_DONNEES, Acteur, ChampHK, TypeCommande, TypeMessage,
 )
+
+
+_FMT_DATE = ">IH"          # secondes depuis le 01/01/1970 UTC, puis millisecondes
+TAILLE_DATE = struct.calcsize(_FMT_DATE)
 
 
 class ErreurMessage(ValueError):
@@ -36,6 +41,28 @@ def crc16(octets: bytes) -> int:
             crc = ((crc << 1) ^ 0x1021) if crc & 0x8000 else (crc << 1)
             crc &= 0xFFFF
     return crc
+
+
+def coder_date(date: datetime) -> bytes:
+    """Date sur 6 octets, arrondie à la milliseconde. Sans fuseau, elle est prise en UTC."""
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=timezone.utc)
+    secondes, millisecondes = divmod(round(date.timestamp() * 1000), 1000)
+    try:
+        return struct.pack(_FMT_DATE, secondes, millisecondes)
+    except struct.error:
+        raise ErreurMessage(f"date hors du format (1970 à 2106) : {date}") from None
+
+
+def decoder_date(octets: bytes) -> datetime:
+    """Date UTC lue dans les 6 premiers octets."""
+    if len(octets) < TAILLE_DATE:
+        raise ErreurMessage(f"date incomplète ({len(octets)} octets)")
+    secondes, millisecondes = struct.unpack(_FMT_DATE, octets[:TAILLE_DATE])
+    if millisecondes > 999:
+        raise ErreurMessage(f"date invalide ({millisecondes} ms)")
+    return (datetime.fromtimestamp(secondes, tz=timezone.utc)
+            + timedelta(milliseconds=millisecondes))
 
 
 # --------------------------------------------------------------------------
