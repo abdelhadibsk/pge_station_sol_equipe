@@ -16,8 +16,8 @@ import struct
 from datetime import datetime, timedelta, timezone
 
 from .icd import (
-    DESTINATAIRE_COMMANDE, TAILLE_MAX_DONNEES, VERSION_PROTOCOLE, Acteur, ChampHK,
-    TypeCommande, TypeMessage,
+    DESTINATAIRE_COMMANDE, TAILLE_CRC, TAILLE_ENTETE, TAILLE_MAX_DONNEES,
+    VERSION_PROTOCOLE, Acteur, ChampHK, TypeCommande, TypeMessage,
 )
 
 
@@ -122,8 +122,35 @@ class Message:
 
     @staticmethod
     def decoder(trame: bytes) -> "Message":
-        """Analyse une trame et retourne le message du bon type (ICD, §2 et §3)."""
-        raise NotImplementedError("décodage des messages à écrire")
+        """Analyse une trame et retourne le message du bon type (ICD, §2 et §3).
+
+        Lève ErreurMessage à la première anomalie. Le CRC est vérifié avant
+        d'interpréter la source, le destinataire et le type.
+        """
+        if len(trame) < TAILLE_ENTETE + TAILLE_CRC:
+            raise ErreurMessage(f"trame trop courte ({len(trame)} octets)")
+        version, source, destinataire, type_, longueur = struct.unpack(
+            _FMT_ENTETE, trame[:TAILLE_ENTETE])
+        if version != VERSION_PROTOCOLE:
+            raise ErreurMessage(f"version de protocole inconnue ({version})")
+        if longueur > TAILLE_MAX_DONNEES:
+            raise ErreurMessage(f"longueur de données trop grande : {longueur} octets "
+                                f"(maximum {TAILLE_MAX_DONNEES})")
+        attendu = TAILLE_ENTETE + longueur + TAILLE_CRC
+        if len(trame) != attendu:
+            raise ErreurMessage(f"longueur incohérente : {len(trame)} octets reçus, "
+                                f"{attendu} attendus")
+        corps = trame[:-TAILLE_CRC]
+        if crc16(corps) != int.from_bytes(trame[-TAILLE_CRC:], "big"):
+            raise ErreurMessage("CRC incorrect")
+        try:
+            source, destinataire = Acteur(source), Acteur(destinataire)
+            type_ = TypeMessage(type_)
+        except ValueError as erreur:
+            raise ErreurMessage(f"en-tête invalide : {erreur}") from None
+        if type_ not in _CLASSES:
+            raise ErreurMessage(f"type de message pas encore décodé : {type_.name}")
+        return _CLASSES[type_]._depuis_donnees(source, destinataire, bytes(corps[TAILLE_ENTETE:]))
 
 
 class Commande(Message):
@@ -152,6 +179,18 @@ class Commande(Message):
             raise ErreurMessage(f"paramètre hors plage : {self.parametre}") from None
         return debut + self.charge
 
+    @classmethod
+    def _depuis_donnees(cls, source: Acteur, destinataire: Acteur, donnees: bytes) -> "Commande":
+        taille = struct.calcsize(cls._FMT)
+        if len(donnees) < taille:
+            raise ErreurMessage(f"commande : {len(donnees)} octets reçus, {taille} au moins attendus")
+        code, parametre = struct.unpack(cls._FMT, donnees[:taille])
+        try:
+            typeCommande = TypeCommande(code)
+        except ValueError:
+            raise ErreurMessage(f"type de commande inconnu ({code})") from None
+        return cls(typeCommande, parametre, donnees[taille:], source, destinataire)
+
 
 class HK(Message):
     """Housekeeping daté du DPF ou de la PFP [EX-COM-080].
@@ -176,3 +215,9 @@ class DonneeInstrument(Message):
         super().__init__(source, destinataire, TypeMessage.DONNEE_INSTRUMENT)
         self.date = date
         self.mesures = bytes(mesures)
+
+
+#: Classe de chaque type de message, pour le décodage.
+_CLASSES = {
+    TypeMessage.COMMANDE: Commande,
+}
