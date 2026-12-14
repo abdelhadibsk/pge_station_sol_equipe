@@ -19,6 +19,25 @@ from .icd import (
 )
 
 
+class ErreurMessage(ValueError):
+    """Message impossible à coder, ou trame reçue invalide."""
+
+
+# --------------------------------------------------------------------------
+# Outils de codage
+# --------------------------------------------------------------------------
+
+def crc16(octets: bytes) -> int:
+    """CRC-16/CCITT-FALSE (polynôme 0x1021, valeur initiale 0xFFFF)."""
+    crc = 0xFFFF
+    for octet in octets:
+        crc ^= octet << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) if crc & 0x8000 else (crc << 1)
+            crc &= 0xFFFF
+    return crc
+
+
 # --------------------------------------------------------------------------
 # Outils d'affichage (complets)
 # --------------------------------------------------------------------------
